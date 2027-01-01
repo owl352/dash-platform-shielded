@@ -13,7 +13,7 @@ export {
 export type { PrivateDocumentSenderAuth } from './orchard/PrivateDocument.js'
 export { CommitmentTreeWASM } from './orchard/CommitmentTree.js'
 export { OrchardProverWASM } from './orchard/OrchardProver.js'
-export { RecoveredNoteWASM, recoverNotes } from './orchard/RecoveredNote.js'
+export { RecoveredNoteWASM, recoverNotes, recoverNotesWithViewingKey } from './orchard/RecoveredNote.js'
 export {
   IdentityCreateFromShieldedPoolResult,
   PrivateDocumentCreateFromShieldedPoolResult,

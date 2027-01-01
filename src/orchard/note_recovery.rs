@@ -1,13 +1,17 @@
 use dpp::shielded::SerializedAction;
-use grovedb_commitment_tree::DashMemo;
 use grovedb_commitment_tree::{
-    COMPACT_NOTE_SIZE, CompactAction, EphemeralKeyBytes, ExtractedNoteCommitment, Nullifier,
-    OrchardDomain, PreparedIncomingViewingKey, Scope, try_compact_note_decryption,
+    COMPACT_NOTE_SIZE, CompactAction, DashMemo, EphemeralKeyBytes, ExtractedNoteCommitment,
+    FullViewingKey, Nullifier, OrchardDomain, PreparedIncomingViewingKey, Scope,
+    try_compact_note_decryption,
 };
 use napi::bindgen_prelude::Uint8Array;
 use napi_derive::napi;
 
-use crate::orchard::{note::NoteNAPI, serialize, viewing_key::full_viewing_key_from_seed};
+use crate::orchard::{
+    note::NoteNAPI,
+    serialize,
+    viewing_key::{FullViewingKeyNAPI, full_viewing_key_from_seed},
+};
 
 /// A note recovered from a shielded action by trial-decryption, together with
 /// the index of the action it was found in (its on-wire / tree-leaf order
@@ -59,11 +63,27 @@ pub fn recover_notes(
     js_account: u32,
 ) -> Result<Vec<RecoveredNoteNAPI>, napi::Error> {
     let fvk = full_viewing_key_from_seed(js_seed.as_ref(), js_coin_type, js_account)?;
+    recover(js_actions, fvk)
+}
+
+/// Recovers incoming notes and their nullifiers without access to spending keys.
+#[napi(js_name = "recoverNotesWithViewingKey")]
+pub fn recover_notes_with_viewing_key(
+    actions: Vec<Uint8Array>,
+    viewing_key: &FullViewingKeyNAPI,
+) -> Result<Vec<RecoveredNoteNAPI>, napi::Error> {
+    recover(actions, viewing_key.into())
+}
+
+fn recover(
+    actions: Vec<Uint8Array>,
+    fvk: FullViewingKey,
+) -> Result<Vec<RecoveredNoteNAPI>, napi::Error> {
     let ivk = PreparedIncomingViewingKey::new(&fvk.to_ivk(Scope::External));
 
     let mut recovered = Vec::new();
 
-    for (index, js_action) in js_actions.into_iter().enumerate() {
+    for (index, js_action) in actions.into_iter().enumerate() {
         let action: SerializedAction = serialize::serialized_action_from_bytes(js_action.as_ref())?;
 
         // encrypted_note layout: epk(32) || enc_ciphertext(104) || out_ciphertext(80).

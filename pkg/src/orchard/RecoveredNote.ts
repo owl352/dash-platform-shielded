@@ -1,5 +1,6 @@
 import type { RecoveredNoteNAPI } from '../../binaries/bindingsTypes.js'
 import { shieldedProvider } from '../provider.js'
+import type { FullViewingKeyWASM } from './FullViewingKey.js'
 import { NoteWASM } from './Note.js'
 
 /** A note recovered from a shielded action by trial-decryption. */
@@ -42,5 +43,15 @@ export function recoverNotes (
   // Actions cross as consensus bytes; this package does not depend on dpp.
   return shieldedProvider.shielded
     .recoverNotes(actions, seed, coinType, account)
+    .map(RecoveredNoteWASM.createFromRawInstance)
+}
+
+/** Trial-decrypts incoming notes and computes their nullifiers without the seed. */
+export function recoverNotesWithViewingKey (
+  actions: Uint8Array[],
+  viewingKey: FullViewingKeyWASM
+): RecoveredNoteWASM[] {
+  return shieldedProvider.shielded
+    .recoverNotesWithViewingKey(actions, viewingKey._rawFullViewingKey)
     .map(RecoveredNoteWASM.createFromRawInstance)
 }
